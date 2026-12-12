@@ -9,74 +9,112 @@
     body {
       margin: 0; min-height: 100vh; color: #e4e4e9;
       background-color: #050507;
-      background-image: radial-gradient(#1b1b22 1px, transparent 1px);
+      background-image: radial-gradient(#1b1b23 1px, transparent 1px);
       background-size: 28px 28px;
       display: flex; flex-direction: column;
     }
     header {
-      height: 54px; background: rgba(9, 9, 12, 0.94); border-bottom: 1px solid #1d1d25;
-      padding: 0 20px; display: flex; align-items: center; justify-content: space-between; gap: 12px;
-      position: sticky; top: 0; z-index: 10;
+      min-height: 54px; background: rgba(9, 9, 12, 0.95); border-bottom: 1px solid #1d1d26;
+      padding: 8px 20px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+      position: sticky; top: 0; z-index: 20;
     }
     .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; color: #fff; font-size: 15px; }
     .dot { width: 9px; height: 9px; border-radius: 50%; background: #00d4ff; box-shadow: 0 0 10px #00d4ff; }
-    .controls { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-    select, input {
+    .controls { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+    select, input, textarea {
       background: #0e0e13; color: #e4e4e9; border: 1px solid #262632; border-radius: 8px;
       padding: 6px 10px; font-size: 12px; outline: none;
     }
     select:focus, input:focus, textarea:focus { border-color: #00d4ff; }
-    main { flex: 1; display: grid; grid-template-columns: 310px 1fr; gap: 18px; padding: 18px 20px; max-width: 1380px; width: 100%; margin: 0 auto; }
-    @media (max-width: 900px) { main { grid-template-columns: 1fr; } }
-    .card { background: rgba(12, 12, 16, 0.95); border: 1px solid #1f1f27; border-radius: 14px; padding: 16px; display: flex; flex-direction: column; }
-    h2 { margin: 0 0 4px; font-size: 17px; color: #fff; }
+    main { flex: 1; display: grid; grid-template-columns: 320px 1fr; gap: 18px; padding: 18px 20px; max-width: 1420px; width: 100%; margin: 0 auto; }
+    @media (max-width: 920px) { main { grid-template-columns: 1fr; } }
+    .card { background: rgba(12, 12, 16, 0.96); border: 1px solid #1f1f27; border-radius: 14px; padding: 16px; display: flex; flex-direction: column; }
+    h2 { margin: 0 0 4px; font-size: 18px; color: #fff; }
     .sub { color: #80808d; font-size: 12px; margin-bottom: 14px; }
-    .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 14px; }
+    .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
     .tile { background: #09090d; border: 1px solid #1b1b24; border-radius: 10px; padding: 10px; }
     .k { font-size: 10px; color: #747482; text-transform: uppercase; letter-spacing: 0.5px; }
     .v { font-size: 18px; font-weight: 700; color: #00d4ff; margin-top: 2px; }
     .drop {
-      border: 1.5px dashed #2b2b38; border-radius: 10px; padding: 14px; text-align: center;
-      color: #8a8a98; font-size: 12px; cursor: pointer; margin-bottom: 12px; transition: 0.15s;
+      border: 1.5px dashed #2b2b38; border-radius: 10px; padding: 12px; text-align: center;
+      color: #8a8a98; font-size: 12px; cursor: pointer; margin-bottom: 10px; transition: 0.15s;
     }
     .drop:hover, .drop.drag { border-color: #00d4ff; color: #fff; background: #09131a; }
+    .side-actions { display: flex; gap: 6px; margin-bottom: 12px; }
+    .btn-ghost {
+      flex: 1; background: #101016; color: #d4d4dc; border: 1px solid #262632; border-radius: 8px;
+      padding: 7px 10px; font-size: 11.5px; font-weight: 600; cursor: pointer;
+    }
+    .btn-ghost:hover { border-color: #00d4ff; color: #fff; }
     .doc-list { flex: 1; overflow-y: auto; max-height: 360px; display: flex; flex-direction: column; gap: 6px; }
     .doc-item {
       background: #0a0a0e; border: 1px solid #1c1c25; border-radius: 9px; padding: 9px 10px;
-      display: flex; justify-content: space-between; align-items: center; gap: 8px;
+      display: flex; justify-content: space-between; align-items: center; gap: 8px; cursor: pointer;
     }
+    .doc-item:hover { border-color: #343444; }
     .doc-title { font-size: 12.5px; font-weight: 600; color: #e4e4ec; word-break: break-all; }
     .doc-meta { font-size: 10.5px; color: #6c6c7a; margin-top: 2px; }
     .del-btn { background: transparent; border: 1px solid #351b24; color: #fb7185; border-radius: 6px; padding: 3px 8px; font-size: 11px; cursor: pointer; }
     .del-btn:hover { background: #2c101a; }
-    .chat-log { flex: 1; overflow-y: auto; min-height: 340px; max-height: 520px; display: flex; flex-direction: column; gap: 12px; margin-bottom: 14px; padding-right: 4px; }
+    .tabs { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 14px; flex-wrap: wrap; }
+    .tab-group { display: flex; gap: 6px; }
+    .tab { background: #101016; border: 1px solid #242430; color: #9a9aa8; border-radius: 20px; padding: 6px 14px; font-size: 12px; font-weight: 600; cursor: pointer; }
+    .tab.active { background: #fff; color: #050507; border-color: #fff; }
+    .chat-log { flex: 1; overflow-y: auto; min-height: 360px; max-height: 510px; display: flex; flex-direction: column; gap: 12px; margin-bottom: 14px; padding-right: 4px; }
     .msg { padding: 13px 15px; border-radius: 12px; font-size: 13.5px; line-height: 1.55; white-space: pre-wrap; }
     .msg.user { background: #14141b; border: 1px solid #282836; align-self: flex-end; max-width: 82%; color: #fff; }
     .msg.bot  { background: #0a0b10; border: 1px solid #1d2330; align-self: flex-start; width: 100%; }
-    .meta-bar { font-size: 11px; color: #6c6c7a; margin-bottom: 6px; display: flex; gap: 12px; }
+    .meta-bar { font-size: 11px; color: #6c6c7a; margin-bottom: 6px; display: flex; gap: 12px; flex-wrap: wrap; }
     .sources { margin-top: 10px; display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 8px; }
-    .src-card { background: #07080c; border: 1px solid #1b2230; border-radius: 8px; padding: 9px; font-size: 11.5px; }
-    .src-head { color: #00d4ff; font-weight: 600; margin-bottom: 4px; display: flex; justify-content: space-between; }
+    .src-card { background: #07080c; border: 1px solid #1b2230; border-radius: 8px; padding: 9px; font-size: 11.5px; cursor: pointer; transition: 0.12s; }
+    .src-card:hover { border-color: #00d4ff; background: #0a1018; }
+    .src-head { color: #00d4ff; font-weight: 600; margin-bottom: 4px; display: flex; justify-content: space-between; gap: 6px; }
     .src-body { color: #9a9aa8; max-height: 76px; overflow: hidden; white-space: pre-wrap; }
     .composer { display: flex; gap: 10px; }
     .composer input { flex: 1; padding: 12px 14px; font-size: 13.5px; border-radius: 12px; }
     .cta { background: #fff; color: #050507; border: 0; border-radius: 22px; padding: 0 22px; font-weight: 700; cursor: pointer; font-size: 13px; }
     .cta:hover { background: #e2e2e8; }
+    .dbg-list { flex: 1; overflow-y: auto; max-height: 490px; display: flex; flex-direction: column; gap: 10px; margin-top: 12px; }
+    .dbg-card { background: #090a0f; border: 1px solid #1d2230; border-radius: 10px; padding: 12px; cursor: pointer; }
+    .dbg-card:hover { border-color: #00d4ff; }
+    .scores { display: flex; gap: 14px; font-size: 11px; color: #8a8a98; margin: 6px 0 8px; flex-wrap: wrap; }
+    .bar-bg { height: 4px; background: #191a24; border-radius: 2px; overflow: hidden; margin-bottom: 8px; }
+    .bar-fill { height: 100%; background: linear-gradient(90deg, #00d4ff, #2dd4bf); }
+    .modal-bg { position: fixed; inset: 0; background: rgba(0,0,0,0.78); display: none; align-items: center; justify-content: center; padding: 20px; z-index: 50; }
+    .modal-bg.open { display: flex; }
+    .modal { background: #0b0b0f; border: 1px solid #262634; border-radius: 14px; width: 100%; max-width: 760px; max-height: 82vh; display: flex; flex-direction: column; padding: 18px; }
+    .modal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+    .code-view { overflow-y: auto; background: #060609; border: 1px solid #1a1a24; border-radius: 10px; padding: 10px 0; font-family: Consolas, monospace; font-size: 12px; line-height: 1.5; }
+    .cline { display: flex; padding: 1px 12px; }
+    .cline.hl { background: rgba(0, 212, 255, 0.14); border-left: 3px solid #00d4ff; }
+    .lnum { width: 42px; color: #565666; user-select: none; flex-shrink: 0; }
+    .ltxt { white-space: pre-wrap; word-break: break-word; color: #d8d8e4; }
   </style>
 </head>
 <body>
   <header>
     <div class="brand"><span class="dot"></span> local-rag-studio.</div>
     <div class="controls">
+      <select id="ragMode" title="Retrieval Mode">
+        <option value="hybrid">Hybrid (BM25 + Vector RRF)</option>
+        <option value="bm25">BM25 Only (FTS5)</option>
+        <option value="vector">Vector Only (TF-IDF)</option>
+      </select>
+      <select id="topK" title="Top-K chunks">
+        <option value="3">Top 3</option>
+        <option value="5" selected>Top 5</option>
+        <option value="8">Top 8</option>
+        <option value="12">Top 12</option>
+      </select>
       <select id="provider">
         <option value="extractive">Offline Extractive (Zero Key)</option>
-        <option value="ollama">Ollama Local (localhost:11434)</option>
+        <option value="ollama">Ollama Local</option>
         <option value="openai">OpenAI API</option>
-        <option value="gemini">Gemini OpenAI-Compat</option>
+        <option value="gemini">Gemini Compat</option>
         <option value="openrouter">OpenRouter</option>
       </select>
-      <input id="model" value="llama3.2" placeholder="Model name" style="width:140px" />
-      <input id="apikey" type="password" placeholder="API Key (optional)" style="width:165px" />
+      <input id="model" value="llama3.2" placeholder="Model" style="width:125px" />
+      <input id="apikey" type="password" placeholder="API Key (optional)" style="width:145px" />
     </div>
   </header>
 
@@ -94,28 +132,139 @@
         <input type="file" id="fileInput" multiple style="display:none" />
       </div>
 
+      <div class="side-actions">
+        <button class="btn-ghost" onclick="openPasteModal()">+ Paste Text</button>
+        <button class="btn-ghost" onclick="ingestLocalFolder()">+ Folder Path</button>
+      </div>
+
       <div class="doc-list" id="docList"></div>
     </section>
 
     <section class="card">
-      <h2>Hybrid RAG Chat.</h2>
-      <div class="sub">Ask questions across your local codebase or docs with line-accurate citations.</div>
-
-      <div class="chat-log" id="chatLog">
-        <div class="msg bot">
-          <div class="meta-bar"><span>Ready · Hybrid RRF Search</span></div>
-          Upload documents on the left (or run with <code>--ingest samples/</code>) and ask any question below. Every answer includes exact line-range citations and BM25/Vector/RRF retrieval scores.
+      <div class="tabs">
+        <div class="tab-group">
+          <button class="tab active" id="tabChat" onclick="switchView('chat')">RAG Chat</button>
+          <button class="tab" id="tabDebug" onclick="switchView('debug')">Search Debugger</button>
+        </div>
+        <div class="tab-group">
+          <button class="btn-ghost" style="flex:0" onclick="exportMarkdown()">Export .md</button>
+          <button class="btn-ghost" style="flex:0" onclick="clearChat()">New Chat</button>
         </div>
       </div>
 
-      <form class="composer" id="chatForm">
-        <input id="qInput" placeholder="Ask about your indexed documents or code..." autocomplete="off" required />
-        <button class="cta" type="submit">Ask →</button>
-      </form>
+      <!-- CHAT VIEW -->
+      <div id="viewChat" style="display:flex;flex-direction:column;flex:1">
+        <div class="chat-log" id="chatLog">
+          <div class="msg bot">
+            <div class="meta-bar"><span>Ready · Hybrid RRF Search · Multi-turn Memory</span></div>
+            Upload documents on the left (or run with <code>--ingest samples/</code>) and ask any question below. Click any citation card to inspect the exact highlighted lines. Also exposes an OpenAI-compatible <code>POST /v1/chat/completions</code> endpoint!
+          </div>
+        </div>
+        <form class="composer" id="chatForm">
+          <input id="qInput" placeholder="Ask about your indexed documents or code..." autocomplete="off" required />
+          <button class="cta" type="submit">Ask →</button>
+        </form>
+      </div>
+
+      <!-- SEARCH DEBUGGER VIEW -->
+      <div id="viewDebug" style="display:none;flex-direction:column;flex:1">
+        <form class="composer" id="debugForm">
+          <input id="dbgInput" placeholder="Inspect raw BM25 rank, TF-IDF cosine, and RRF fusion scores..." autocomplete="off" required />
+          <button class="cta" type="submit">Search →</button>
+        </form>
+        <div id="dbgMeta" style="font-size:11.5px;color:#7a7a88;margin-top:10px">Switch retrieval mode in the top bar (Hybrid vs BM25 vs Vector) to compare ranking live.</div>
+        <div class="dbg-list" id="dbgList"></div>
+      </div>
     </section>
   </main>
 
+  <!-- DOCUMENT / CITATION LINE PREVIEW MODAL -->
+  <div class="modal-bg" id="docModal" onclick="if(event.target===this) closeModal('docModal')">
+    <div class="modal">
+      <div class="modal-head">
+        <div>
+          <strong id="modalTitle" style="color:#fff;font-size:15px">Document</strong>
+          <div id="modalSub" style="font-size:11.5px;color:#00d4ff;margin-top:2px"></div>
+        </div>
+        <button class="del-btn" onclick="closeModal('docModal')">Close</button>
+      </div>
+      <div class="code-view" id="modalCode"></div>
+    </div>
+  </div>
+
+  <!-- PASTE TEXT MODAL -->
+  <div class="modal-bg" id="pasteModal" onclick="if(event.target===this) closeModal('pasteModal')">
+    <div class="modal" style="max-width:560px">
+      <div class="modal-head">
+        <strong style="color:#fff;font-size:15px">Paste Text / Snippet</strong>
+        <button class="del-btn" onclick="closeModal('pasteModal')">Close</button>
+      </div>
+      <input id="pasteTitle" placeholder="Title (e.g. notes.md)" style="margin-bottom:10px;width:100%" />
+      <textarea id="pasteContent" rows="10" placeholder="Paste Markdown, docs, logs, or source code..." style="width:100%;margin-bottom:12px;resize:vertical"></textarea>
+      <button class="cta" style="padding:10px 20px;align-self:flex-end" onclick="submitPaste()">Index Document →</button>
+    </div>
+  </div>
+
   <script>
+    let chatHistory = [];
+    let transcriptMd = ['# local-rag-studio Transcript\n'];
+
+    // Restore saved controls
+    for (const id of ['ragMode', 'topK', 'provider', 'model']) {
+      const saved = localStorage.getItem('rag_' + id);
+      if (saved) document.getElementById(id).value = saved;
+      document.getElementById(id).addEventListener('change', (e) => localStorage.setItem('rag_' + id, e.target.value));
+    }
+
+    function switchView(v) {
+      document.getElementById('viewChat').style.display = v === 'chat' ? 'flex' : 'none';
+      document.getElementById('viewDebug').style.display = v === 'debug' ? 'flex' : 'none';
+      document.getElementById('tabChat').classList.toggle('active', v === 'chat');
+      document.getElementById('tabDebug').classList.toggle('active', v === 'debug');
+    }
+
+    function openModal(id) { document.getElementById(id).classList.add('open'); }
+    function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+    function openPasteModal() { document.getElementById('pasteTitle').value = ''; document.getElementById('pasteContent').value = ''; openModal('pasteModal'); }
+
+    async function submitPaste() {
+      const title = document.getElementById('pasteTitle').value.trim();
+      const content = document.getElementById('pasteContent').value;
+      if (!title || !content.trim()) return;
+      await fetch('/api/docs', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ title, content }) });
+      closeModal('pasteModal');
+      refresh();
+    }
+
+    async function ingestLocalFolder() {
+      const p = prompt('Enter local folder path to index recursively (e.g. ./samples):');
+      if (!p) return;
+      const res = await fetch('/api/ingest-dir', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ path: p }) });
+      const data = await res.json();
+      if (data.error) alert(data.error);
+      refresh();
+    }
+
+    async function previewCitation(docId, startLine = 0, endLine = 0) {
+      const res = await fetch('/api/docs/' + docId);
+      const data = await res.json();
+      if (!data.document) return;
+      const doc = data.document;
+      document.getElementById('modalTitle').textContent = doc.title;
+      document.getElementById('modalSub').textContent = startLine ? `Highlighted lines L${startLine}-L${endLine}` : `${doc.chunk_count} chunks · ${(doc.char_count/1024).toFixed(1)} KB`;
+      const lines = (doc.content || '').replace(/\r\n/g, '\n').split('\n');
+      document.getElementById('modalCode').innerHTML = lines.map((ln, idx) => {
+        const n = idx + 1;
+        const hl = (startLine && n >= startLine && n <= endLine) ? ' hl' : '';
+        return `<div class="cline${hl}" id="ln-${n}"><span class="lnum">${n}</span><span class="ltxt">${esc(ln) || ' '}</span></div>`;
+      }).join('');
+      openModal('docModal');
+      if (startLine) {
+        const el = document.getElementById('ln-' + startLine);
+        if (el) el.scrollIntoView({ block: 'center' });
+      }
+    }
+
     async function refresh() {
       const [sRes, dRes] = await Promise.all([fetch('/api/stats'), fetch('/api/docs')]);
       const st = await sRes.json();
@@ -131,7 +280,8 @@
       for (const doc of dd.documents) {
         const el = document.createElement('div');
         el.className = 'doc-item';
-        el.innerHTML = `<div><div class="doc-title">${esc(doc.title)}</div><div class="doc-meta">${doc.chunk_count} chunks · ${(doc.char_count/1024).toFixed(1)} KB</div></div><button class="del-btn" onclick="delDoc(${doc.id})">✕</button>`;
+        el.onclick = () => previewCitation(doc.id);
+        el.innerHTML = `<div><div class="doc-title">${esc(doc.title)}</div><div class="doc-meta">${doc.chunk_count} chunks · ${(doc.char_count/1024).toFixed(1)} KB</div></div><button class="del-btn" onclick="event.stopPropagation();delDoc(${doc.id})">✕</button>`;
         list.appendChild(el);
       }
     }
@@ -144,13 +294,23 @@
     async function uploadFiles(files) {
       for (const f of files) {
         const text = await f.text();
-        await fetch('/api/docs', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ title: f.name, content: text })
-        });
+        await fetch('/api/docs', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ title: f.name, content: text }) });
       }
       refresh();
+    }
+
+    function clearChat() {
+      chatHistory = [];
+      transcriptMd = ['# local-rag-studio Transcript\n'];
+      document.getElementById('chatLog').innerHTML = '<div class="msg bot"><div class="meta-bar"><span>New Session Started</span></div>Ask anything about your indexed documents.</div>';
+    }
+
+    function exportMarkdown() {
+      const blob = new Blob([transcriptMd.join('\n')], { type: 'text/markdown' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'rag-transcript.md';
+      a.click();
     }
 
     const dz = document.getElementById('dropZone');
@@ -180,24 +340,54 @@
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           question: q,
+          mode: document.getElementById('ragMode').value,
+          top_k: Number(document.getElementById('topK').value),
           provider: document.getElementById('provider').value,
           model: document.getElementById('model').value,
-          api_key: document.getElementById('apikey').value
+          api_key: document.getElementById('apikey').value,
+          history: chatHistory
         })
       });
       const data = await res.json();
+
+      chatHistory.push({ role: 'user', content: q });
+      chatHistory.push({ role: 'assistant', content: data.answer || '' });
+      transcriptMd.push(`## Q: ${q}\n\n${data.answer || ''}\n`);
 
       const bMsg = document.createElement('div');
       bMsg.className = 'msg bot';
       let srcHtml = '';
       if (data.sources && data.sources.length) {
         srcHtml = '<div class="sources">' + data.sources.map((s, idx) =>
-          `<div class="src-card"><div class="src-head"><span>[${idx+1}] ${esc(s.citation)}</span><span>RRF ${s.rrf_score}</span></div><div class="src-body">${esc(s.content)}</div></div>`
+          `<div class="src-card" onclick="previewCitation(${s.doc_id},${s.start_line},${s.end_line})"><div class="src-head"><span>[${idx+1}] ${esc(s.citation)}</span><span>RRF ${s.rrf_score}</span></div><div class="src-body">${esc(s.content)}</div></div>`
         ).join('') + '</div>';
       }
-      bMsg.innerHTML = `<div class="meta-bar"><span>${esc(data.provider)} · ${esc(data.model)}</span><span>Retrieval: ${data.retrieval_ms}ms</span><span>Gen: ${data.generation_ms}ms</span></div><div>${esc(data.answer)}</div>${srcHtml}`;
+      bMsg.innerHTML = `<div class="meta-bar"><span>${esc(data.provider)} · ${esc(data.model)}</span><span>Mode: ${esc(data.mode)}</span><span>Retrieval: ${data.retrieval_ms}ms</span><span>Gen: ${data.generation_ms}ms</span></div><div>${esc(data.answer)}</div>${srcHtml}`;
       log.appendChild(bMsg);
       log.scrollTop = log.scrollHeight;
+    };
+
+    document.getElementById('debugForm').onsubmit = async (e) => {
+      e.preventDefault();
+      const q = document.getElementById('dbgInput').value.trim();
+      if (!q) return;
+      const res = await fetch('/api/query', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ query: q, mode: document.getElementById('ragMode').value, top_k: Number(document.getElementById('topK').value) })
+      });
+      const data = await res.json();
+      document.getElementById('dbgMeta').textContent = `Mode: ${data.mode} · ${data.results.length} results in ${data.latency_ms} ms (click any card to view full file lines)`;
+      const list = document.getElementById('dbgList');
+      list.innerHTML = data.results.map((r, i) => {
+        const pct = Math.min(100, Math.round((r.rrf_score / 0.035) * 100));
+        return `<div class="dbg-card" onclick="previewCitation(${r.doc_id},${r.start_line},${r.end_line})">
+          <div class="src-head"><span>#${i+1} ${esc(r.citation)} ${r.section ? '· ' + esc(r.section) : ''}</span><span>RRF ${r.rrf_score}</span></div>
+          <div class="scores"><span>BM25 Rank: <strong>${r.bm25_rank ?? '—'}</strong></span><span>Vector Cosine: <strong>${r.vector_score}</strong></span></div>
+          <div class="bar-bg"><div class="bar-fill" style="width:${pct}%"></div></div>
+          <div class="src-body" style="max-height:110px">${esc(r.content)}</div>
+        </div>`;
+      }).join('') || '<div style="color:#6c6c78">No matching chunks found.</div>';
     };
 
     function esc(s) {

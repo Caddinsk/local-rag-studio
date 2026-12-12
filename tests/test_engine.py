@@ -11,20 +11,19 @@ class HybridEngineTests(unittest.TestCase):
     def tearDown(self) -> None:
         self.engine.close()
 
-    def test_ingest_hybrid_search_and_delete(self) -> None:
-        d1 = self.engine.ingest_text("arch.md", "SQLite FTS5 provides BM25 keyword search.\nReciprocal Rank Fusion merges vector cosine similarity.")
-        self.engine.ingest_text("deploy.md", "Ollama runs llama3.2 locally on port 11434 with complete privacy.")
+    def test_hybrid_bm25_vector_modes_and_get_doc(self) -> None:
+        d1 = self.engine.ingest_text("arch.md", "# Search\nSQLite FTS5 provides BM25 keyword search.\nReciprocal Rank Fusion merges vector cosine similarity.")
+        self.engine.ingest_text("deploy.md", "# Local\nOllama runs llama3.2 locally on port 11434 with complete privacy.")
 
-        st = self.engine.stats()
-        self.assertEqual(st["documents"], 2)
-        self.assertGreaterEqual(st["chunks"], 2)
+        full = self.engine.get_document(d1["id"])
+        self.assertIsNotNone(full)
+        self.assertIn("Reciprocal Rank Fusion", full["content"])
 
-        hits = self.engine.hybrid_search("Reciprocal Rank Fusion BM25", top_k=3)
-        self.assertGreaterEqual(len(hits), 1)
-        self.assertEqual(hits[0]["title"], "arch.md")
-        self.assertIn("#L", hits[0]["citation"])
-        self.assertGreater(hits[0]["rrf_score"], 0)
-        self.assertGreater(hits[0]["vector_score"], 0)
+        for mode in ("hybrid", "bm25", "vector"):
+            hits = self.engine.hybrid_search("Reciprocal Rank Fusion BM25", top_k=3, mode=mode)
+            self.assertGreaterEqual(len(hits), 1, f"mode={mode} returned no hits")
+            self.assertEqual(hits[0]["title"], "arch.md")
+            self.assertEqual(hits[0]["mode"], mode)
 
         self.assertTrue(self.engine.delete_document(d1["id"]))
         self.assertEqual(self.engine.stats()["documents"], 1)

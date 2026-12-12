@@ -43,6 +43,7 @@ class HybridRAGEngine:
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
                 title TEXT NOT NULL,
                 source_path TEXT NOT NULL DEFAULT '',
+                content TEXT NOT NULL DEFAULT '',
                 content_hash TEXT NOT NULL,
                 char_count INTEGER NOT NULL,
                 chunk_count INTEGER NOT NULL,
@@ -54,18 +55,20 @@ class HybridRAGEngine:
                 chunk_index INTEGER NOT NULL,
                 start_line INTEGER NOT NULL,
                 end_line INTEGER NOT NULL,
+                section TEXT NOT NULL DEFAULT '',
                 content TEXT NOT NULL
             );
             CREATE VIRTUAL TABLE IF NOT EXISTS chunks_fts USING fts5(
                 content,
+                section,
                 content='chunks',
                 content_rowid='id'
             );
             CREATE TRIGGER IF NOT EXISTS chunks_ai AFTER INSERT ON chunks BEGIN
-                INSERT INTO chunks_fts(rowid, content) VALUES (new.id, new.content);
+                INSERT INTO chunks_fts(rowid, content, section) VALUES (new.id, new.content, new.section);
             END;
             CREATE TRIGGER IF NOT EXISTS chunks_ad AFTER DELETE ON chunks BEGIN
-                INSERT INTO chunks_fts(chunks_fts, rowid, content) VALUES ('delete', old.id, old.content);
+                INSERT INTO chunks_fts(chunks_fts, rowid, content, section) VALUES ('delete', old.id, old.content, old.section);
             END;
             """
         )
@@ -80,23 +83,22 @@ class HybridRAGEngine:
         now = datetime.now(timezone.utc).isoformat()
         cur = self.conn.cursor()
 
-        # Replace existing document with the same title cleanly
         existing = cur.execute("SELECT id FROM documents WHERE title = ?", (title,)).fetchone()
         if existing:
             cur.execute("DELETE FROM documents WHERE id = ?", (existing["id"],))
 
         cur.execute(
             """
-            INSERT INTO documents (title, source_path, content_hash, char_count, chunk_count, created_at)
-            VALUES (?, ?, ?, ?, ?, ?)
+            INSERT INTO documents (title, source_path, content, content_hash, char_count, chunk_count, created_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?)
             """,
-            (title, source_path, content_hash, len(content), len(chunks), now),
+            (title, source_path, content, content_hash, len(content), len(chunks), now),
         )
         doc_id = cur.lastrowid
 
         cur.executemany(
-            "INSERT INTO chunks (doc_id, chunk_index, start_line, end_line, content) VALUES (?, ?, ?, ?, ?)",
-            [(doc_id, c.chunk_index, c.start_line, c.end_line, c.content) for c in chunks],
+            "INSERT INTO chunks (doc_id, chunk_index, start_line, end_line, section, content) VALUES (?, ?, ?, ?, ?, ?)",
+            [(doc_id, c.chunk_index, c.start_line, c.end_line, c.section, c.content) for c in chunks],
         )
         self.conn.commit()
         return {
@@ -112,9 +114,7 @@ class HybridRAGEngine:
         results: List[Dict[str, Any]] = []
         root = directory.expanduser().resolve()
         for path in sorted(root.rglob("*")):
-            if not path.is_file():
-                continue
-            if path.suffix.lower() not in SUPPORTED_EXTS:
+            if not path.is_file() or path.suffix.lower() not in SUPPORTED_EXTS:
                 continue
             if any(part.startswith(".") or part in {"node_modules", "__pycache__", "venv", ".venv"} for part in path.parts):
                 continue
@@ -134,6 +134,13 @@ class HybridRAGEngine:
         ).fetchall()
         return [dict(r) for r in rows]
 
+    def get_document(self, doc_id: int) -> Optional[Dict[str, Any]]:
+        row = self.conn.execute(
+            "SELECT id, title, source_path, content, char_count, chunk_count, created_at FROM documents WHERE id = ?",
+            (int(doc_id),),
+        ).fetchone()
+        return dict(row) if row else None
+
     def delete_document(self, doc_id: int) -> bool:
         cur = self.conn.execute("DELETE FROM documents WHERE id = ?", (int(doc_id),))
         self.conn.commit()
@@ -148,35 +155,37 @@ class HybridRAGEngine:
             "total_chars": int(d_row["chars"]),
         }
 
-    def hybrid_search(self, query: str, top_k: int = 5, rrf_k: int = 60) -> List[Dict[str, Any]]:
-        """Combines SQLite FTS5 BM25 + TF-IDF Cosine Vector Similarity using Reciprocal Rank Fusion."""
+    def hybrid_search(self, query: str, top_k: int = 5, mode: str = "hybrid", rrf_k: int = 60) -> List[Dict[str, Any]]:
+        """Supports mode='hybrid' (BM25 + TF-IDF Cosine RRF), 'bm25', or 'vector'."""
+        mode = (mode or "hybrid").lower().strip()
         q_tokens = tokenize(query)
         if not q_tokens:
             return []
 
         # 1. Sparse Keyword Search via SQLite FTS5 BM25
-        fts_query = " OR ".join(f'"{t}"*' for t in dict.fromkeys(q_tokens))
         bm25_ranks: Dict[int, int] = {}
-        try:
-            bm25_rows = self.conn.execute(
-                """
-                SELECT rowid AS cid, bm25(chunks_fts) AS score
-                FROM chunks_fts
-                WHERE chunks_fts MATCH ?
-                ORDER BY score
-                LIMIT 50
-                """,
-                (fts_query,),
-            ).fetchall()
-            for rank_idx, r in enumerate(bm25_rows, start=1):
-                bm25_ranks[int(r["cid"])] = rank_idx
-        except sqlite3.OperationalError:
-            pass
+        if mode in {"hybrid", "bm25"}:
+            fts_query = " OR ".join(f'"{t}"*' for t in dict.fromkeys(q_tokens))
+            try:
+                bm25_rows = self.conn.execute(
+                    """
+                    SELECT rowid AS cid, bm25(chunks_fts) AS score
+                    FROM chunks_fts
+                    WHERE chunks_fts MATCH ?
+                    ORDER BY score
+                    LIMIT 50
+                    """,
+                    (fts_query,),
+                ).fetchall()
+                for rank_idx, r in enumerate(bm25_rows, start=1):
+                    bm25_ranks[int(r["cid"])] = rank_idx
+            except sqlite3.OperationalError:
+                pass
 
-        # 2. Vector Cosine Similarity (pure-Python TF-IDF over indexed chunks)
+        # 2. Load chunks & compute pure-Python TF-IDF Cosine Similarity
         all_chunks = self.conn.execute(
             """
-            SELECT c.id, c.doc_id, d.title, c.chunk_index, c.start_line, c.end_line, c.content
+            SELECT c.id, c.doc_id, d.title, c.chunk_index, c.start_line, c.end_line, c.section, c.content
             FROM chunks c
             JOIN documents d ON d.id = c.doc_id
             """
@@ -184,52 +193,54 @@ class HybridRAGEngine:
         if not all_chunks:
             return []
 
-        n_docs = len(all_chunks)
-        chunk_tfs: Dict[int, Counter] = {}
-        df: Counter = Counter()
-        chunk_meta: Dict[int, sqlite3.Row] = {}
+        chunk_meta: Dict[int, sqlite3.Row] = {int(r["id"]): r for r in all_chunks}
+        vec_rank_map: Dict[int, int] = {}
+        vec_score_map: Dict[int, float] = {}
 
-        for row in all_chunks:
-            cid = int(row["id"])
-            chunk_meta[cid] = row
-            toks = tokenize(row["content"])
-            tf = Counter(toks)
-            chunk_tfs[cid] = tf
-            for term in tf.keys():
-                df[term] += 1
+        if mode in {"hybrid", "vector"}:
+            n_docs = len(all_chunks)
+            chunk_tfs: Dict[int, Counter] = {}
+            df: Counter = Counter()
 
-        q_tf = Counter(q_tokens)
-        q_vec: Dict[str, float] = {}
-        for term, cnt in q_tf.items():
-            idf = math.log((n_docs + 1.0) / (df.get(term, 0) + 1.0)) + 1.0
-            q_vec[term] = (1.0 + math.log(cnt)) * idf
-        q_norm = math.sqrt(sum(v * v for v in q_vec.values())) or 1.0
+            for row in all_chunks:
+                cid = int(row["id"])
+                toks = tokenize(f"{row['section']} {row['content']}")
+                tf = Counter(toks)
+                chunk_tfs[cid] = tf
+                for term in tf.keys():
+                    df[term] += 1
 
-        vec_scores: List[Tuple[int, float]] = []
-        for cid, tf in chunk_tfs.items():
-            dot = 0.0
-            c_norm_sq = 0.0
-            for term, cnt in tf.items():
-                idf = math.log((n_docs + 1.0) / (df[term] + 1.0)) + 1.0
-                w = (1.0 + math.log(cnt)) * idf
-                c_norm_sq += w * w
-                if term in q_vec:
-                    dot += w * q_vec[term]
-            if dot > 0.0:
-                cos = dot / (math.sqrt(c_norm_sq) * q_norm)
-                vec_scores.append((cid, cos))
+            q_tf = Counter(q_tokens)
+            q_vec: Dict[str, float] = {}
+            for term, cnt in q_tf.items():
+                idf = math.log((n_docs + 1.0) / (df.get(term, 0) + 1.0)) + 1.0
+                q_vec[term] = (1.0 + math.log(cnt)) * idf
+            q_norm = math.sqrt(sum(v * v for v in q_vec.values())) or 1.0
 
-        vec_scores.sort(key=lambda pair: pair[1], reverse=True)
-        vec_rank_map: Dict[int, int] = {cid: idx for idx, (cid, _) in enumerate(vec_scores, start=1)}
-        vec_score_map: Dict[int, float] = {cid: sc for cid, sc in vec_scores}
+            vec_scores: List[Tuple[int, float]] = []
+            for cid, tf in chunk_tfs.items():
+                dot = 0.0
+                c_norm_sq = 0.0
+                for term, cnt in tf.items():
+                    idf = math.log((n_docs + 1.0) / (df[term] + 1.0)) + 1.0
+                    w = (1.0 + math.log(cnt)) * idf
+                    c_norm_sq += w * w
+                    if term in q_vec:
+                        dot += w * q_vec[term]
+                if dot > 0.0:
+                    vec_scores.append((cid, dot / (math.sqrt(c_norm_sq) * q_norm)))
 
-        # 3. Reciprocal Rank Fusion (RRF)
+            vec_scores.sort(key=lambda pair: pair[1], reverse=True)
+            vec_rank_map = {cid: idx for idx, (cid, _) in enumerate(vec_scores, start=1)}
+            vec_score_map = {cid: sc for cid, sc in vec_scores}
+
+        # 3. Fusion / Final Ranking
         candidate_ids = set(bm25_ranks.keys()) | set(vec_rank_map.keys())
         fused: List[Dict[str, Any]] = []
         for cid in candidate_ids:
-            rrf = 0.0
             b_rank = bm25_ranks.get(cid)
             v_rank = vec_rank_map.get(cid)
+            rrf = 0.0
             if b_rank is not None:
                 rrf += 1.0 / (rrf_k + b_rank)
             if v_rank is not None:
@@ -241,6 +252,7 @@ class HybridRAGEngine:
                     "chunk_id": cid,
                     "doc_id": int(row["doc_id"]),
                     "title": row["title"],
+                    "section": row["section"],
                     "citation": f"{row['title']}#L{row['start_line']}-L{row['end_line']}",
                     "start_line": int(row["start_line"]),
                     "end_line": int(row["end_line"]),
@@ -248,10 +260,17 @@ class HybridRAGEngine:
                     "bm25_rank": b_rank,
                     "vector_score": round(vec_score_map.get(cid, 0.0), 4),
                     "rrf_score": round(rrf, 5),
+                    "mode": mode,
                 }
             )
 
-        fused.sort(key=lambda item: (item["rrf_score"], item["vector_score"]), reverse=True)
+        if mode == "vector":
+            fused.sort(key=lambda item: item["vector_score"], reverse=True)
+        elif mode == "bm25":
+            fused.sort(key=lambda item: item["bm25_rank"] or 999999)
+        else:
+            fused.sort(key=lambda item: (item["rrf_score"], item["vector_score"]), reverse=True)
+
         return fused[: max(1, min(20, int(top_k)))]
 
     def close(self) -> None:
