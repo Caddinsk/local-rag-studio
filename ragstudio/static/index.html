@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>local-rag-studio — Hybrid RAG Workspace</title>
+  <style>
+    * { box-sizing: border-box; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; }
+    body {
+      margin: 0; min-height: 100vh; color: #e4e4e9;
+      background-color: #050507;
+      background-image: radial-gradient(#1b1b22 1px, transparent 1px);
+      background-size: 28px 28px;
+      display: flex; flex-direction: column;
+    }
+    header {
+      height: 54px; background: rgba(9, 9, 12, 0.94); border-bottom: 1px solid #1d1d25;
+      padding: 0 20px; display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      position: sticky; top: 0; z-index: 10;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; color: #fff; font-size: 15px; }
+    .dot { width: 9px; height: 9px; border-radius: 50%; background: #00d4ff; box-shadow: 0 0 10px #00d4ff; }
+    .controls { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    select, input {
+      background: #0e0e13; color: #e4e4e9; border: 1px solid #262632; border-radius: 8px;
+      padding: 6px 10px; font-size: 12px; outline: none;
+    }
+    select:focus, input:focus, textarea:focus { border-color: #00d4ff; }
+    main { flex: 1; display: grid; grid-template-columns: 310px 1fr; gap: 18px; padding: 18px 20px; max-width: 1380px; width: 100%; margin: 0 auto; }
+    @media (max-width: 900px) { main { grid-template-columns: 1fr; } }
+    .card { background: rgba(12, 12, 16, 0.95); border: 1px solid #1f1f27; border-radius: 14px; padding: 16px; display: flex; flex-direction: column; }
+    h2 { margin: 0 0 4px; font-size: 17px; color: #fff; }
+    .sub { color: #80808d; font-size: 12px; margin-bottom: 14px; }
+    .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 14px; }
+    .tile { background: #09090d; border: 1px solid #1b1b24; border-radius: 10px; padding: 10px; }
+    .k { font-size: 10px; color: #747482; text-transform: uppercase; letter-spacing: 0.5px; }
+    .v { font-size: 18px; font-weight: 700; color: #00d4ff; margin-top: 2px; }
+    .drop {
+      border: 1.5px dashed #2b2b38; border-radius: 10px; padding: 14px; text-align: center;
+      color: #8a8a98; font-size: 12px; cursor: pointer; margin-bottom: 12px; transition: 0.15s;
+    }
+    .drop:hover, .drop.drag { border-color: #00d4ff; color: #fff; background: #09131a; }
+    .doc-list { flex: 1; overflow-y: auto; max-height: 360px; display: flex; flex-direction: column; gap: 6px; }
+    .doc-item {
+      background: #0a0a0e; border: 1px solid #1c1c25; border-radius: 9px; padding: 9px 10px;
+      display: flex; justify-content: space-between; align-items: center; gap: 8px;
+    }
+    .doc-title { font-size: 12.5px; font-weight: 600; color: #e4e4ec; word-break: break-all; }
+    .doc-meta { font-size: 10.5px; color: #6c6c7a; margin-top: 2px; }
+    .del-btn { background: transparent; border: 1px solid #351b24; color: #fb7185; border-radius: 6px; padding: 3px 8px; font-size: 11px; cursor: pointer; }
+    .del-btn:hover { background: #2c101a; }
+    .chat-log { flex: 1; overflow-y: auto; min-height: 340px; max-height: 520px; display: flex; flex-direction: column; gap: 12px; margin-bottom: 14px; padding-right: 4px; }
+    .msg { padding: 13px 15px; border-radius: 12px; font-size: 13.5px; line-height: 1.55; white-space: pre-wrap; }
+    .msg.user { background: #14141b; border: 1px solid #282836; align-self: flex-end; max-width: 82%; color: #fff; }
+    .msg.bot  { background: #0a0b10; border: 1px solid #1d2330; align-self: flex-start; width: 100%; }
+    .meta-bar { font-size: 11px; color: #6c6c7a; margin-bottom: 6px; display: flex; gap: 12px; }
+    .sources { margin-top: 10px; display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 8px; }
+    .src-card { background: #07080c; border: 1px solid #1b2230; border-radius: 8px; padding: 9px; font-size: 11.5px; }
+    .src-head { color: #00d4ff; font-weight: 600; margin-bottom: 4px; display: flex; justify-content: space-between; }
+    .src-body { color: #9a9aa8; max-height: 76px; overflow: hidden; white-space: pre-wrap; }
+    .composer { display: flex; gap: 10px; }
+    .composer input { flex: 1; padding: 12px 14px; font-size: 13.5px; border-radius: 12px; }
+    .cta { background: #fff; color: #050507; border: 0; border-radius: 22px; padding: 0 22px; font-weight: 700; cursor: pointer; font-size: 13px; }
+    .cta:hover { background: #e2e2e8; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand"><span class="dot"></span> local-rag-studio.</div>
+    <div class="controls">
+      <select id="provider">
+        <option value="extractive">Offline Extractive (Zero Key)</option>
+        <option value="ollama">Ollama Local (localhost:11434)</option>
+        <option value="openai">OpenAI API</option>
+        <option value="gemini">Gemini OpenAI-Compat</option>
+        <option value="openrouter">OpenRouter</option>
+      </select>
+      <input id="model" value="llama3.2" placeholder="Model name" style="width:140px" />
+      <input id="apikey" type="password" placeholder="API Key (optional)" style="width:165px" />
+    </div>
+  </header>
+
+  <main>
+    <section class="card">
+      <h2>Knowledge Base.</h2>
+      <div class="sub">SQLite FTS5 BM25 + TF-IDF Cosine RRF</div>
+      <div class="stats">
+        <div class="tile"><div class="k">Documents</div><div class="v" id="stDocs">0</div></div>
+        <div class="tile"><div class="k">Chunks</div><div class="v" id="stChunks">0</div></div>
+      </div>
+
+      <div class="drop" id="dropZone">
+        Drop <strong>.md, .txt, .py, .go, .php, .lua</strong> files here<br/>or click to upload
+        <input type="file" id="fileInput" multiple style="display:none" />
+      </div>
+
+      <div class="doc-list" id="docList"></div>
+    </section>
+
+    <section class="card">
+      <h2>Hybrid RAG Chat.</h2>
+      <div class="sub">Ask questions across your local codebase or docs with line-accurate citations.</div>
+
+      <div class="chat-log" id="chatLog">
+        <div class="msg bot">
+          <div class="meta-bar"><span>Ready · Hybrid RRF Search</span></div>
+          Upload documents on the left (or run with <code>--ingest samples/</code>) and ask any question below. Every answer includes exact line-range citations and BM25/Vector/RRF retrieval scores.
+        </div>
+      </div>
+
+      <form class="composer" id="chatForm">
+        <input id="qInput" placeholder="Ask about your indexed documents or code..." autocomplete="off" required />
+        <button class="cta" type="submit">Ask →</button>
+      </form>
+    </section>
+  </main>
+
+  <script>
+    async function refresh() {
+      const [sRes, dRes] = await Promise.all([fetch('/api/stats'), fetch('/api/docs')]);
+      const st = await sRes.json();
+      const dd = await dRes.json();
+      document.getElementById('stDocs').textContent = st.documents;
+      document.getElementById('stChunks').textContent = st.chunks;
+      const list = document.getElementById('docList');
+      list.innerHTML = '';
+      if (!dd.documents.length) {
+        list.innerHTML = '<div style="color:#646472;font-size:12px;text-align:center;padding:16px">No documents indexed yet.</div>';
+        return;
+      }
+      for (const doc of dd.documents) {
+        const el = document.createElement('div');
+        el.className = 'doc-item';
+        el.innerHTML = `<div><div class="doc-title">${esc(doc.title)}</div><div class="doc-meta">${doc.chunk_count} chunks · ${(doc.char_count/1024).toFixed(1)} KB</div></div><button class="del-btn" onclick="delDoc(${doc.id})">✕</button>`;
+        list.appendChild(el);
+      }
+    }
+
+    async function delDoc(id) {
+      await fetch('/api/docs/' + id, { method: 'DELETE' });
+      refresh();
+    }
+
+    async function uploadFiles(files) {
+      for (const f of files) {
+        const text = await f.text();
+        await fetch('/api/docs', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ title: f.name, content: text })
+        });
+      }
+      refresh();
+    }
+
+    const dz = document.getElementById('dropZone');
+    const fi = document.getElementById('fileInput');
+    dz.onclick = () => fi.click();
+    fi.onchange = (e) => uploadFiles(e.target.files);
+    dz.ondragover = (e) => { e.preventDefault(); dz.classList.add('drag'); };
+    dz.ondragleave = () => dz.classList.remove('drag');
+    dz.ondrop = (e) => { e.preventDefault(); dz.classList.remove('drag'); uploadFiles(e.dataTransfer.files); };
+
+    document.getElementById('chatForm').onsubmit = async (e) => {
+      e.preventDefault();
+      const inp = document.getElementById('qInput');
+      const q = inp.value.trim();
+      if (!q) return;
+      inp.value = '';
+      const log = document.getElementById('chatLog');
+
+      const uMsg = document.createElement('div');
+      uMsg.className = 'msg user';
+      uMsg.textContent = q;
+      log.appendChild(uMsg);
+      log.scrollTop = log.scrollHeight;
+
+      const res = await fetch('/api/chat', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          question: q,
+          provider: document.getElementById('provider').value,
+          model: document.getElementById('model').value,
+          api_key: document.getElementById('apikey').value
+        })
+      });
+      const data = await res.json();
+
+      const bMsg = document.createElement('div');
+      bMsg.className = 'msg bot';
+      let srcHtml = '';
+      if (data.sources && data.sources.length) {
+        srcHtml = '<div class="sources">' + data.sources.map((s, idx) =>
+          `<div class="src-card"><div class="src-head"><span>[${idx+1}] ${esc(s.citation)}</span><span>RRF ${s.rrf_score}</span></div><div class="src-body">${esc(s.content)}</div></div>`
+        ).join('') + '</div>';
+      }
+      bMsg.innerHTML = `<div class="meta-bar"><span>${esc(data.provider)} · ${esc(data.model)}</span><span>Retrieval: ${data.retrieval_ms}ms</span><span>Gen: ${data.generation_ms}ms</span></div><div>${esc(data.answer)}</div>${srcHtml}`;
+      log.appendChild(bMsg);
+      log.scrollTop = log.scrollHeight;
+    };
+
+    function esc(s) {
+      return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    }
+    refresh();
+  </script>
+</body>
+</html>
